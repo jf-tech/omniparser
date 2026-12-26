@@ -141,6 +141,24 @@ func TestRuneCountAndHasOnlyCRLF(t *testing.T) {
 			expectedCount:    4,
 			expectedOnlyCRLF: false,
 		},
+		{
+			name:             "U+FFFD after CRLF",
+			input:            []byte("\r\n\uFFFDabc"),
+			expectedCount:    6,
+			expectedOnlyCRLF: false,
+		},
+		{
+			name:             "U+FFFD in the middle",
+			input:            []byte("AB\uFFFDCD"),
+			expectedCount:    5,
+			expectedOnlyCRLF: false,
+		},
+		{
+			name:             "invalid utf8 byte after LF",
+			input:            []byte("\n\xffabc"),
+			expectedCount:    5,
+			expectedOnlyCRLF: false,
+		},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			count, onlyCRLF := runeCountAndHasOnlyCRLF(test.input)

@@ -72,17 +72,17 @@ func resetRawSeg(raw *RawSeg) {
 func runeCountAndHasOnlyCRLF(b []byte) (int, bool) {
 	runeCount := 0
 	onlyCRLF := true
-	for {
+	for len(b) > 0 {
+		// Note utf8.RuneError is also returned for a valid U+FFFD or for an invalid byte (with size 1),
+		// so only an empty remainder (the loop condition) marks the end.
 		r, size := utf8.DecodeRune(b)
-		if r == utf8.RuneError {
-			return runeCount, onlyCRLF
-		}
 		if r != '\n' && r != '\r' {
 			onlyCRLF = false
 		}
 		runeCount++
 		b = b[size:]
 	}
+	return runeCount, onlyCRLF
 }
 
 var (
