@@ -1,9 +1,12 @@
 package cmd
 
 import (
+	"encoding/json"
 	"strconv"
+	"strings"
 	"time"
 
+	"github.com/jf-tech/go-corelib/jsons"
 	"github.com/spf13/cobra"
 )
 
@@ -35,4 +38,16 @@ func Execute(commit, epoch string) error {
 		BuildTime: time.Unix(epochSec, 0).UTC().Format(time.RFC3339),
 	}
 	return rootCmd.Execute()
+}
+
+// prettyJSON does the same as jsons.BPJ, except that it keeps the numbers as they are: jsons.BPJ
+// decodes them to float64, which rounds integers beyond 2^53.
+func prettyJSON(jsonStr string) string {
+	d := json.NewDecoder(strings.NewReader(jsonStr))
+	d.UseNumber()
+	var v interface{}
+	if err := d.Decode(&v); err != nil {
+		return "{}"
+	}
+	return jsons.BPM(v)
 }

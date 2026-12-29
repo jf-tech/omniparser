@@ -98,7 +98,7 @@ func writeInternalServerError(w http.ResponseWriter, msg string) {
 func writeSuccessJSON(w http.ResponseWriter, jsonStr string) {
 	w.Header().Set(contentTypeHeader, contentTypeJSON)
 	w.WriteHeader(http.StatusOK)
-	_, _ = w.Write([]byte(jsons.BPJ(jsonStr)))
+	_, _ = w.Write([]byte(prettyJSON(jsonStr)))
 	log.Print(http.StatusOK)
 }
 

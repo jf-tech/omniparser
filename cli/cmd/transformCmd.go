@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	"github.com/jf-tech/go-corelib/ios"
-	"github.com/jf-tech/go-corelib/jsons"
 	"github.com/jf-tech/go-corelib/strs"
 	"github.com/spf13/cobra"
 
@@ -97,7 +96,7 @@ func doTransform() error {
 
 		return strings.Join(
 			strs.NoErrMapSlice(
-				strings.Split(jsons.BPJ(s), "\n"),
+				strings.Split(prettyJSON(s), "\n"),
 				func(s string) string { return "\t" + s }),
 			"\n"), nil
 	}
