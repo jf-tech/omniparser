@@ -192,7 +192,8 @@ to RFC3339 string.
 Param `unit` has two valid values: `"SECOND"` or `"MILLISECOND"`.
 
 There is an optional param at the end, `tz`: if not specified, the output will be in UTC (`Z`)
-time zone; if specified, pass an IANA zone name, such as `"America/Los_Angeles"`.
+time zone; if specified, pass an IANA zone name, such as `"America/Los_Angeles"`. Numeric offsets
+such as `"-07:00"` are not accepted.
 
 ---
 

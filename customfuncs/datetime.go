@@ -149,7 +149,7 @@ func DateTimeToEpoch(_ *transformctx.Ctx, datetime, fromTZ, unit string) (string
 
 // EpochToDateTimeRFC3339 translates the 'epoch' timestamp under the given 'unit' into an RFC3339 formatted
 // datetime string in the given timezone 'tz', if specified. Use an IANA name such as 'America/Los_Angeles'
-// for 'tz'. If 'tz' is omitted, the output is in UTC.
+// for 'tz'. Numeric offsets such as '-07:00' are not accepted. If 'tz' is omitted, the output is in UTC.
 func EpochToDateTimeRFC3339(_ *transformctx.Ctx, epoch, unit string, tz ...string) (string, error) {
 	if epoch == "" {
 		return "", nil
