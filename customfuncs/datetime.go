@@ -17,6 +17,30 @@ const (
 	millisecond = "MILLISECOND"
 )
 
+// tzAbbreviations maps common time zone abbreviations to their UTC offsets in hours. The US ones, including
+// 'CST', are as defined by RFC 5322. 'IST' is left out: it can be India, Israel or Ireland.
+var tzAbbreviations = map[string]float64{
+	"EST": -5, "EDT": -4, "CST": -6, "CDT": -5, "MST": -7, "MDT": -6, "PST": -8, "PDT": -7,
+	"AST": -4, "ADT": -3, "AKST": -9, "AKDT": -8, "HST": -10,
+	"BST": 1, "WEST": 1, "CET": 1, "CEST": 2, "EET": 2, "EEST": 3,
+	"JST": 9, "KST": 9, "AWST": 8, "ACST": 9.5, "ACDT": 10.5, "AEST": 10, "AEDT": 11, "NZST": 12, "NZDT": 13,
+}
+
+// parseWithLayout is time.Parse, except that it knows the offsets of tzAbbreviations: time.Parse only knows
+// the abbreviations of the local time zone of the machine and silently uses offset 0 for all the others.
+func parseWithLayout(layout, datetime string) (time.Time, error) {
+	t, err := time.Parse(layout, datetime)
+	if err != nil {
+		return time.Time{}, err
+	}
+	name, offset := t.Zone()
+	if hours, found := tzAbbreviations[name]; found && offset == 0 {
+		// If there is also a numeric offset in datetime, ParseInLocation goes by that one.
+		return time.ParseInLocation(layout, datetime, time.FixedZone(name, int(hours*60*60)))
+	}
+	return t, nil
+}
+
 // parseDateTime parse in an input datetime string and returns a time.Time and a flag indicate there
 // is tz in it or not.
 //
@@ -39,7 +63,7 @@ func parseDateTime(datetime, layout string, layoutHasTZ bool, fromTZ, toTZ strin
 			return time.Time{}, false, err
 		}
 	} else {
-		t, err = time.Parse(layout, datetime)
+		t, err = parseWithLayout(layout, datetime)
 		if err != nil {
 			return time.Time{}, false, err
 		}

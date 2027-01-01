@@ -99,6 +99,12 @@ TZ info, and `fromTZ` is specified, then the datetime string will be parsed in a
 `fromTZ` timezone. If `toTZ` is empty, then whatever the tz from the input parsing will remain intact;
 or the parsed input datetime will be converted into the `toTZ`.
 
+`layout` can also contain a TZ abbreviation, written as `MST`, for input such as
+`"Jan 1, 2017 7:06:46 PM PST"`. These abbreviations are supported: `EST`, `EDT`, `CST`, `CDT`, `MST`,
+`MDT`, `PST`, `PDT`, `AST`, `ADT`, `AKST`, `AKDT`, `HST`, `BST`, `WEST`, `CET`, `CEST`, `EET`, `EEST`,
+`JST`, `KST`, `AWST`, `ACST`, `ACDT`, `AEST`, `AEDT`, `NZST`, `NZDT`, as well as `UTC`, `GMT` and `WET`.
+Any other abbreviation, such as `IST`, is taken as UTC, unless the local time zone of the machine uses it.
+
 If you're not sure, please check
 [this sample](../extensions/omniv21/samples/xml/1_datetime_parse_and_format.schema.json) to find out
 more subtleties about date time parsing and conversion.
