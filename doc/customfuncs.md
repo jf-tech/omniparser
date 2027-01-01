@@ -99,11 +99,11 @@ TZ info, and `fromTZ` is specified, then the datetime string will be parsed in a
 `fromTZ` timezone. If `toTZ` is empty, then whatever the tz from the input parsing will remain intact;
 or the parsed input datetime will be converted into the `toTZ`.
 
-`layout` can also contain a TZ abbreviation, written as `MST`, for input such as
-`"Jan 1, 2017 7:06:46 PM PST"`. These abbreviations are supported: `EST`, `EDT`, `CST`, `CDT`, `MST`,
-`MDT`, `PST`, `PDT`, `AST`, `ADT`, `AKST`, `AKDT`, `HST`, `BST`, `WEST`, `CET`, `CEST`, `EET`, `EEST`,
-`JST`, `KST`, `AWST`, `ACST`, `ACDT`, `AEST`, `AEDT`, `NZST`, `NZDT`, as well as `UTC`, `GMT` and `WET`.
-Any other abbreviation, such as `IST`, is taken as UTC, unless the local time zone of the machine uses it.
+Note: don't use `MST` in `layout` to parse a time zone abbreviation such as `PST` in
+`"Jan 1, 2017 7:06:46 PM PST"`. Go only knows the abbreviations of the local time zone of the machine and
+silently treats all others as UTC. Instead, remove the abbreviation from the input and map it to `fromTZ`
+in the schema, as in
+[this sample](../extensions/omniv21/samples/csv2/5_timezone_abbreviation.schema.json).
 
 If you're not sure, please check
 [this sample](../extensions/omniv21/samples/xml/1_datetime_parse_and_format.schema.json) to find out
