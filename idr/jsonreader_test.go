@@ -100,6 +100,23 @@ func TestJSONStreamReader(t *testing.T) {
 			err:      ``,
 			expected: []string{`1`, `true`},
 		},
+		{
+			name: "integers beyond 2^53",
+			js: `[9007199254740993, -505874924095815681, 1152921504606846976, 9223372036854775807, ` +
+				`18446744073709551615, 123456789012345678901234567890]`,
+			xpath: "/*",
+			err:   ``,
+			expected: []string{
+				`9007199254740993`, `-505874924095815681`, `1152921504606846976`,
+				`9223372036854775807`, `18446744073709551615`, `1.2345678901234568e+29`},
+		},
+		{
+			name:     "numbers with fraction or exponent",
+			js:       `[0, -0, 1.0, 1.50, 1e3, 1.5E-7, 0.1234567890123456789, 1e22]`,
+			xpath:    ".",
+			err:      ``,
+			expected: []string{`[0,-0,1,1.5,1000,1.5e-7,0.12345678901234568,1e+22]`},
+		},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			sp, err := NewJSONStreamReader(strings.NewReader(test.js+"\n"), test.xpath)
@@ -126,4 +143,26 @@ func TestJSONStreamReader(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestJSONStreamReader_NumberText(t *testing.T) {
+	sp, err := NewJSONStreamReader(strings.NewReader(
+		`[505874924095815681, 123456789012345678901234567890, 5.0, 1e3]`), "/*")
+	assert.NoError(t, err)
+	for _, expected := range []string{
+		"505874924095815681", "123456789012345678901234567890", "5", "1000",
+	} {
+		n, err := sp.Read()
+		assert.NoError(t, err)
+		assert.Equal(t, expected, n.InnerText())
+	}
+}
+
+func TestJSONStreamReader_NumberOutOfRange(t *testing.T) {
+	sp, err := NewJSONStreamReader(strings.NewReader(`{"a": 1e400}`), "/a")
+	assert.NoError(t, err)
+	n, err := sp.Read()
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "1e400")
+	assert.Nil(t, n)
 }

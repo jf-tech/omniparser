@@ -115,6 +115,23 @@ func (ctx *ctx) isChildArray(n *Node) bool {
 	return elemNum > 1 || (elemNum == 1 && *elemName == "")
 }
 
+// strToJSONNum converts the text of a JSON number to float64, or to int64/uint64 if it is an integer
+// that float64 would round.
+func strToJSONNum(s string) interface{} {
+	f, _ := strconv.ParseFloat(s, 64)
+	// float64 holds every integer of up to 15 digits, no need to compare those.
+	if len(s) <= 15 || strconv.FormatFloat(f, 'f', -1, 64) == s {
+		return f
+	}
+	if i, err := strconv.ParseInt(s, 10, 64); err == nil {
+		return i
+	}
+	if u, err := strconv.ParseUint(s, 10, 64); err == nil {
+		return u
+	}
+	return f
+}
+
 func (ctx *ctx) getChildData(n *Node) interface{} {
 	if !IsJSON(n) || !ctx.useJSONType {
 		return n.InnerText()
@@ -122,8 +139,7 @@ func (ctx *ctx) getChildData(n *Node) interface{} {
 	n = n.FirstChild
 	switch {
 	case IsJSONValueNum(n):
-		f, _ := strconv.ParseFloat(n.Data, 64)
-		return f
+		return strToJSONNum(n.Data)
 	case IsJSONValueBool(n):
 		b, _ := strconv.ParseBool(n.Data)
 		return b
