@@ -83,6 +83,13 @@ func TestJavaScript(t *testing.T) {
 			expected: nil,
 		},
 		{
+			name:     "variable declared twice",
+			js:       "let a = 1; let a = 2; a",
+			args:     nil,
+			err:      "invalid javascript: SyntaxError: Identifier 'a' has already been declared at 1:16",
+			expected: nil,
+		},
+		{
 			name:     "javascript throws",
 			js:       "throw 'failure';",
 			args:     nil,
@@ -161,6 +168,97 @@ func TestJavaScriptClearVarsAfterRunProgram(t *testing.T) {
 	r, err = JavaScript(nil, `v3 + v4`, "v3", 10, "v4", 20)
 	assert.NoError(t, err)
 	assert.Equal(t, int64(30), r)
+}
+
+func TestJavaScriptRunsAreIndependent(t *testing.T) {
+	for _, test := range []struct {
+		name     string
+		js       string
+		expected []interface{} // the results for x = 1 and then x = 2.
+	}{
+		{
+			name:     "var",
+			js:       "var s; if (x == 1) { s = 'one' } s || 'other'",
+			expected: []interface{}{"one", "other"},
+		},
+		{
+			name:     "var with destructuring",
+			js:       "if (x == 1) { var {a, b: [c]} = {a: 1, b: [2]} } typeof a + typeof c",
+			expected: []interface{}{"numbernumber", "undefinedundefined"},
+		},
+		{
+			name:     "var with the name of an arg",
+			js:       "var x = x || 5; x = x * 2; x",
+			expected: []interface{}{int64(2), int64(4)},
+		},
+		{
+			name:     "no declaration",
+			js:       "if (x == 1) { s = 'one' } typeof s",
+			expected: []interface{}{"string", "undefined"},
+		},
+		{
+			name: "no declaration, in patterns and loops",
+			js: `if (x == 1) { [a, {b}] = [1, {b: 2}]; for (c in {k: 0}) {} for ([].p of [3]) {} }
+				typeof a + typeof b + typeof c`,
+			expected: []interface{}{"numbernumberstring", "undefinedundefinedundefined"},
+		},
+		{
+			name:     "let",
+			js:       "let s = x * 2; s + 1",
+			expected: []interface{}{int64(3), int64(5)},
+		},
+		{
+			name: "const and class in strict mode",
+			js: `'use strict'; const s = x * 2; class A { get() { return s } }
+				new A().get() + (function() { return this === undefined ? 1 : 100 })()`,
+			expected: []interface{}{int64(3), int64(5)},
+		},
+		{
+			name:     "function",
+			js:       "function s() { return x * 2 } s() + 1",
+			expected: []interface{}{int64(3), int64(5)},
+		},
+		{
+			name:     "function and var of the same name",
+			js:       "let y = x * 2; function s() { return y } var s; s() + 1",
+			expected: []interface{}{int64(3), int64(5)},
+		},
+		{
+			name:     "overwritten built-ins",
+			js:       "var Number = x; Math = x; Number + Math",
+			expected: []interface{}{int64(2), int64(4)},
+		},
+	} {
+		testFn := func(t *testing.T) {
+			for i, expected := range test.expected {
+				ret, err := JavaScript(nil, test.js, "x", i+1)
+				assert.NoError(t, err)
+				assert.Equal(t, expected, ret)
+				// Other scripts must not see any of it either.
+				ret, err = JavaScript(nil, "typeof s + typeof x + Number('1') + Math.abs(-1)")
+				assert.NoError(t, err)
+				assert.Equal(t, "undefinedundefined11", ret)
+			}
+		}
+		t.Run(test.name+" (without cache)", func(t *testing.T) {
+			prepCachesForTest(noCache)
+			testFn(t)
+		})
+		t.Run(test.name+" (with cache)", func(t *testing.T) {
+			prepCachesForTest(withCache)
+			testFn(t)
+		})
+	}
+}
+
+func TestJavaScriptArgNamedLikeBuiltin(t *testing.T) {
+	prepCachesForTest(withCache)
+	r, err := JavaScript(nil, `Date.substring(0, 4)`, "Date", "20270101")
+	assert.NoError(t, err)
+	assert.Equal(t, "2027", r)
+	r, err = JavaScript(nil, `new Date(0).getTime()`)
+	assert.NoError(t, err)
+	assert.Equal(t, int64(0), r)
 }
 
 // go test -bench=. -benchmem -benchtime=30s
