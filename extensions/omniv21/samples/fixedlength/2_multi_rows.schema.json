@@ -69,7 +69,7 @@
                         { "xpath": "event_time" }
                     ]
                 }},
-                { "xpath": "event_timezone", "_comment": "input timezone" },
+                { "xpath": "event_timezone", "_comment": "input timezone; use an IANA name. Map abbreviations to IANA names rather than passing codes such as EST/PST/CST" },
                 { "const": "", "_comment": "output timezone" }
             ]
         }}

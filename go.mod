@@ -9,7 +9,7 @@ require (
 	github.com/dop251/goja v0.0.0-20230812105242-81d76064690d
 	github.com/go-chi/chi v4.1.2+incompatible
 	github.com/google/uuid v1.1.2
-	github.com/jf-tech/go-corelib v0.0.14
+	github.com/jf-tech/go-corelib v0.0.18
 	github.com/spf13/cobra v1.0.0
 	github.com/spf13/pflag v1.0.5 // indirect
 	github.com/stretchr/testify v1.6.1

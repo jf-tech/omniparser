@@ -69,6 +69,11 @@ and `'boolean'`. Not specifying `type` tells omniparser to keep whatever type of
     ```
     This transform, in English, concatenates child nodes to produce a full event datetime string and then
     use `dateTimeToRFC3339` to normalize the datetime string into RFC3339 standard format.
+    `event_timezone` is passed as `fromTZ` and should be an IANA name such as `America/New_York`.
+    Abbreviations such as `PST` or `CST` are not IANA zone names and typically fail, because they are
+    highly machine dependent;
+    map such codes to IANA names, as in the
+    [Canada Post EDI sample](../extensions/omniv21/samples/edi/1_canadapost_edi_214.schema.json).
 
     There is no limit on how deep `custom_func` chaining can be.
 
@@ -105,7 +110,9 @@ which the most important, flexible and powerful one is `javascript` (and its sib
 
 `javascript` is a `custom_func` transform that executes a JavaScript with optional input arguments.
 Omniparser uses https://github.com/dop251/goja, a native Golang ECMAScript implementation thus **free of
-external C/C++ lib dependencies**.
+external C/C++ lib dependencies**. JavaScript `Date` uses the process local timezone, so local-time
+formatting and `getTimezoneOffset()` depend on the host machine. Prefer UTC APIs such as
+`toISOString()` when the result must be portable.
 
 A simple example (adapted from [here](../extensions/omniv21/samples/csv2/1_single_row.schema.json)):
 ```
