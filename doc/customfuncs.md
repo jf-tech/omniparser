@@ -93,23 +93,15 @@ specifies the desired output timezone to be `"America/Los_Angeles"` which is GMT
 of time, so the eventual output is `"2020-12-30T15:34:56-08:00"`.
 
 Param `layoutTZ` should be a boolean string value `"true"` or `"false"`, depending on if the
-provided `layout` param contains TZ info (such as `Z` suffix, or tz offset like `-08:00`) in it or
-not. If `layoutTZ` is `"true"`, then `fromTZ` param will be ignored; if `layoutTZ` is `"false"` and
-`fromTZ` is specified, then the datetime string will be parsed in as if it's in the `fromTZ`
-timezone. If `toTZ` is empty, then whatever the tz from the input parsing will remain intact;
-or the parsed input datetime will be converted into the `toTZ`.
-
-`layout` uses Go `time.Parse` syntax. For a portable timezone in `layout`, use a numeric offset
-(such as `-0700`, `-07:00`, or `-07`) or `Z`. Do not put a zone abbreviation such as `PST` or `CST`
-in `layout`: those names are not portable and may be parsed as offset 0 with no error. Go layouts
-cannot parse IANA zone names (such as `America/Los_Angeles`) from the datetime string. To apply an
-IANA zone, set `layoutTZ` to `"false"` and pass the zone as `fromTZ`. Prefer a layout with a numeric
-offset; or parse with `layoutTZ` `"false"` and supply the IANA zone via `fromTZ`; or map
-abbreviations to an IANA zone in the schema. See
-[this Canada Post sample](../extensions/omniv21/samples/edi/1_canadapost_edi_214.schema.json), which
-maps codes such as `PST` to `Etc/GMT+8`. Use IANA names such as `America/Los_Angeles` for `fromTZ`
-and `toTZ`. Abbreviations such as `PST` or `CST` are not IANA zone names and typically fail, because
-they are highly machine dependent.
+provided `layout` param contains TZ info. For a portable timezone in `layout`, use a numeric offset
+(such as `-0700`, `-07:00`, or `-07`) or `Z`. Do not rely on zone abbreviations such as `PST` or
+`CST` in the datetime: they are machine dependent and may silently parse as offset 0. Go layouts
+also cannot parse IANA zone names; to apply one, set `layoutTZ` to `"false"` and pass it as
+`fromTZ` (or map abbreviations in the schema, see
+[this Canada Post sample](../extensions/omniv21/samples/edi/1_canadapost_edi_214.schema.json)).
+`fromTZ` is only used when `layoutTZ` is `"false"`; `toTZ` decides the output timezone. Both take
+IANA names such as `America/Los_Angeles`. If `toTZ` is empty, the timezone from input parsing
+remains intact.
 
 If you're not sure, please check
 [this sample](../extensions/omniv21/samples/xml/1_datetime_parse_and_format.schema.json) to find out
@@ -165,10 +157,9 @@ in RFC3339 format.
 This `custom_func` params and behavior is very similar to
 [`dateTimeLayoutToRFC3339`](#datetimelayouttorfc3339) except that it doesn't need a `layout` and it
 instead tries to parse the input datetime string intelligently. Portable TZ suffixes on the input
-are `Z`, numeric offsets, and a `-` plus an IANA name such as `America/New_York`. Zone abbreviations
-such as `PST` or `CST` are not portable. Use IANA names such as `America/Los_Angeles` for `fromTZ`
-and `toTZ`. Abbreviations such as `PST` or `CST` are not IANA zone names and typically fail, because
-they are highly machine dependent.
+are `Z`, numeric offsets, and a `-` plus an IANA name such as `America/New_York`. Do not rely on
+zone abbreviations such as `PST` or `CST`: they are machine dependent. `fromTZ` and `toTZ` take
+IANA names such as `America/Los_Angeles`.
 
 If you're not sure, please check
 [this sample](../extensions/omniv21/samples/xml/1_datetime_parse_and_format.schema.json) to find out

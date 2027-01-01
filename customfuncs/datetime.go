@@ -78,11 +78,10 @@ func rfc3339(t time.Time, hasTZ bool) string {
 
 // DateTimeToRFC3339 parses a 'datetime' string intelligently, normalizes and returns it in RFC3339 format.
 // Portable TZ suffixes on 'datetime' are 'Z', numeric offsets, and a '-' plus an IANA name such as
-// 'America/New_York'. Zone abbreviations such as 'PST' or 'CST' are not portable.
+// 'America/New_York'. Do not rely on zone abbreviations such as 'PST' or 'CST': they are machine dependent.
 // 'fromTZ' is only used if 'datetime' doesn't contain TZ info; if not specified, the parser will keep the
-// original TZ (or lack of it) of 'datetime'. Use IANA names such as 'America/Los_Angeles' for 'fromTZ'
-// and 'toTZ'. Abbreviations such as 'PST' or 'CST' are not IANA zone names and typically fail, because
-// they are highly machine dependent. 'toTZ' decides what TZ the output RFC3339 date time will be in.
+// original TZ (or lack of it) of 'datetime'. 'fromTZ' and 'toTZ' take IANA names such as
+// 'America/Los_Angeles'. 'toTZ' decides what TZ the output RFC3339 date time will be in.
 func DateTimeToRFC3339(_ *transformctx.Ctx, datetime, fromTZ, toTZ string) (string, error) {
 	if datetime == "" {
 		return "", nil
@@ -94,19 +93,14 @@ func DateTimeToRFC3339(_ *transformctx.Ctx, datetime, fromTZ, toTZ string) (stri
 	return rfc3339(t, hasTZ), nil
 }
 
-// DateTimeLayoutToRFC3339 parses a 'datetime' string according a given 'layout' and normalizes and returns it
-// in RFC3339 format. 'layout' uses Go's time.Parse syntax. For a portable timezone in 'layout', use a numeric
-// offset (such as -0700, -07:00, or -07) or Z. Do not put a zone abbreviation such as PST or CST in 'layout':
-// those names are not portable and may be parsed as offset 0 with no error. Go layouts cannot parse IANA
-// zone names (such as America/Los_Angeles) from the datetime string. To apply an IANA zone, set 'layoutTZ'
-// to "false" and pass the zone as 'fromTZ'. 'layoutTZ' specifies whether the 'layout' contains timezone
-// info; note 'layoutTZ' is a string with two possible values "true" or "false". When 'layoutTZ' is "true",
-// 'fromTZ' is ignored. Prefer a layout with a numeric offset; or parse with layoutTZ "false" and supply
-// the IANA zone via 'fromTZ'; or map abbreviations to an IANA zone in the schema
-// (see extensions/omniv21/samples/edi/1_canadapost_edi_214.schema.json). 'fromTZ' is only used if
-// 'layoutTZ' is "false". Use IANA names such as America/Los_Angeles for 'fromTZ' and 'toTZ'.
-// Abbreviations such as PST or CST are not IANA zone names and typically fail, because they are highly
-// machine dependent. 'toTZ' decides what TZ the output RFC3339 date time will be in.
+// DateTimeLayoutToRFC3339 parses a 'datetime' string according to a Go time.Parse 'layout' and returns it in
+// RFC3339 format. 'layoutTZ' ("true" or "false") tells whether 'layout' contains timezone info.
+// For a portable timezone in 'layout', use a numeric offset (such as -0700, -07:00, or -07) or Z. Do not rely
+// on zone abbreviations such as PST or CST in 'datetime': they are machine dependent and may silently parse as
+// offset 0. Go layouts also cannot parse IANA zone names; to apply one, set 'layoutTZ' to "false" and pass it
+// as 'fromTZ' (or map abbreviations in the schema, see extensions/omniv21/samples/edi/1_canadapost_edi_214.schema.json).
+// 'fromTZ' is only used when 'layoutTZ' is "false"; 'toTZ' decides the output timezone. Both take IANA names
+// such as America/Los_Angeles.
 func DateTimeLayoutToRFC3339(_ *transformctx.Ctx, datetime, layout, layoutTZ, fromTZ, toTZ string) (string, error) {
 	layoutTZFlag := false
 	if layout != "" && layoutTZ != "" {
