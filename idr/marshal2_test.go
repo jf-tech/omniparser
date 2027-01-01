@@ -63,3 +63,12 @@ func TestJSONify2JSON(t *testing.T) {
 	assert.Equal(t, io.EOF, err)
 	assert.Nil(t, n)
 }
+
+func TestJSONify2EmptyPropertyName(t *testing.T) {
+	input := `{"labels":{"":"Other"},"items":[{"":"Other"}]}`
+	sp, err := NewJSONStreamReader(strings.NewReader(input), "/")
+	assert.NoError(t, err)
+	n, err := sp.Read()
+	assert.NoError(t, err)
+	assert.JSONEq(t, input, JSONify2(n))
+}
