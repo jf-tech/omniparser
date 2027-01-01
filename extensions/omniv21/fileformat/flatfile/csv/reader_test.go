@@ -153,6 +153,36 @@ func TestRead(t *testing.T) {
 	}
 }
 
+func TestDebugLineNumbersAfterBlankLines(t *testing.T) {
+	r := NewReader(
+		header.Header{ParserSettings: header.ParserSettings{Debug: 1}},
+		"test-input", strings.NewReader("\r\nfirst,1\r\n\r\n\"second\r\nrow\",2\r\nthird,3"),
+		&FileDecl{Delimiter: ",", Records: []*RecordDecl{{Name: "row", IsTarget: true}}}, nil)
+
+	for _, want := range []string{"2", "4", "6"} {
+		node, err := r.Read()
+		if !assert.NoError(t, err) {
+			return
+		}
+		lineNum, err := idr.MatchSingle(node, "__debug/line_num")
+		if assert.NoError(t, err) {
+			assert.Equal(t, want, lineNum.InnerText())
+		}
+		r.Release(node)
+	}
+}
+
+func TestParseErrorAfterBlankLines(t *testing.T) {
+	r := &reader{
+		inputName: "test-input",
+		r:         ios.NewLineNumReportingCsvReader(strings.NewReader("\n\nbad\"quote,2")),
+	}
+	err := r.readLine()
+	if assert.Error(t, err) {
+		assert.Contains(t, err.Error(), "input 'test-input' line 3:")
+	}
+}
+
 func TestReadAndMatchRowsBasedRecord(t *testing.T) {
 	for _, test := range []struct {
 		name           string

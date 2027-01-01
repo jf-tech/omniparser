@@ -1,10 +1,12 @@
 package csv
 
 import (
+	"encoding/csv"
 	"errors"
 	"fmt"
 	"io"
 	"strconv"
+	"strings"
 
 	"github.com/antchfx/xpath"
 	"github.com/jf-tech/go-corelib/ios"
@@ -31,6 +33,7 @@ type reader struct {
 	fileDecl     *FileDecl
 	r            *ios.LineNumReportingCsvReader
 	hr           *flatfile.HierarchyReader
+	linesRead    int
 	linesBuf     []line // linesBuf contains all the unprocessed lines
 	records      []string
 }
@@ -175,13 +178,25 @@ func (r *reader) readAndMatchHeaderFooterBasedRecord(
 }
 
 func (r *reader) readLine() error {
-	lineStart := r.r.LineNum() + 1
+	lineStart := r.linesRead + 1
 	record, err := r.r.Read()
+	r.linesRead = r.r.LineNum()
 	switch {
 	case err == io.EOF:
 		return io.EOF
 	case err != nil:
+		if parseErr, ok := err.(*csv.ParseError); ok {
+			lineStart = parseErr.StartLine
+		}
 		return ErrInvalidCSV(r.fmtErrStr(lineStart, err.Error()))
+	}
+	if r.linesRead > lineStart {
+		// encoding/csv skips blank lines but retains newlines inside quoted fields.
+		// Work back from the last physical line since Go 1.16 lacks Reader.FieldPos.
+		lineStart = r.linesRead
+		for _, field := range record {
+			lineStart -= strings.Count(field, "\n")
+		}
 	}
 	start, num := len(r.records), len(record)
 	r.records = append(r.records, record...)
@@ -255,7 +270,7 @@ func (r *reader) unprocessedLineNum() int {
 	if len(r.linesBuf) > 0 {
 		return r.linesBuf[0].lineNum
 	}
-	return r.r.LineNum() + 1
+	return r.linesRead + 1
 }
 
 // Release implements fileformat.FormatReader interface, releasing a finished IDR target node.
