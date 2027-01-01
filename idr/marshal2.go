@@ -119,7 +119,8 @@ func (ctx *ctx) isChildArray(n *Node) bool {
 // that float64 would round.
 func strToJSONNum(s string) interface{} {
 	f, _ := strconv.ParseFloat(s, 64)
-	if strconv.FormatFloat(f, 'f', -1, 64) == s {
+	// float64 holds every integer of up to 15 digits, no need to compare those.
+	if len(s) <= 15 || strconv.FormatFloat(f, 'f', -1, 64) == s {
 		return f
 	}
 	if i, err := strconv.ParseInt(s, 10, 64); err == nil {

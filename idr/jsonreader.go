@@ -77,15 +77,24 @@ func (sp *JSONStreamReader) addElementChild(data string, jtype JSONType) {
 	sp.cur = child
 }
 
-// jsonNumToStr returns the text of a JSON number. An integer is kept as it is written in the input,
-// because float64 can't hold every integer beyond 2^53. Everything else is normalized, for example
-// 1.50 becomes 1.5 and 1e3 becomes 1000.
-func jsonNumToStr(n json.Number) string {
-	if !strings.ContainsAny(n.String(), ".eE") {
-		return n.String()
+// normalizeNum returns the text of a JSON number, or an error if the number is out of float64 range,
+// such as 1e400. An integer is kept as it is written in the input, because float64 can't hold every
+// integer beyond 2^53. Everything else is normalized, for example 1.50 becomes 1.5 and 1e3 becomes 1000.
+func normalizeNum(n json.Number) (json.Number, error) {
+	f, err := n.Float64()
+	if err != nil {
+		return "", err
 	}
-	f, _ := n.Float64()
-	return strconv.FormatFloat(f, 'f', -1, 64)
+	if !strings.ContainsAny(n.String(), ".eE") {
+		return n, nil
+	}
+	var buf [32]byte
+	normalized := strconv.AppendFloat(buf[:0], f, 'f', -1, 64)
+	if string(normalized) == n.String() {
+		// no need to allocate the same text again.
+		return n, nil
+	}
+	return json.Number(normalized), nil
 }
 
 func (sp *JSONStreamReader) addTextChild(tok interface{}) {
@@ -93,7 +102,7 @@ func (sp *JSONStreamReader) addTextChild(tok interface{}) {
 	var jtype JSONType
 	switch v := tok.(type) {
 	case json.Number:
-		data = jsonNumToStr(v)
+		data = v.String()
 		jtype = JSONValueNum
 	case bool:
 		data = strconv.FormatBool(v)
@@ -211,11 +220,11 @@ func (sp *JSONStreamReader) parse() (*Node, error) {
 				return ret, nil
 			}
 		case json.Number:
-			if _, err := tok.Float64(); err != nil {
-				// number is out of float64 range, such as 1e400.
+			num, err := normalizeNum(tok)
+			if err != nil {
 				return nil, err
 			}
-			if ret := sp.parseVal(tok); ret != nil {
+			if ret := sp.parseVal(num); ret != nil {
 				return ret, nil
 			}
 		case string, bool, nil:
