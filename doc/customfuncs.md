@@ -93,11 +93,15 @@ specifies the desired output timezone to be `"America/Los_Angeles"` which is GMT
 of time, so the eventual output is `"2020-12-30T15:34:56-08:00"`.
 
 Param `layoutTZ` should be a boolean string value `"true"` or `"false"`, depending on if the
-provided `layout` param contains TZ info (such as `Z` suffix, or tz offset like `-08:00`) in it or
-not. If `layout` has TZ info, then `fromTZ` param will be ignored; if `layout` and input don't have
-TZ info, and `fromTZ` is specified, then the datetime string will be parsed in as if it's in the
-`fromTZ` timezone. If `toTZ` is empty, then whatever the tz from the input parsing will remain intact;
-or the parsed input datetime will be converted into the `toTZ`.
+provided `layout` param contains TZ info. For a portable timezone in `layout`, use a numeric offset
+(such as `-0700`, `-07:00`, or `-07`) or `Z`. Do not rely on zone abbreviations such as `PST` or
+`CST` in the datetime: they are machine dependent and may silently parse as offset 0. Go layouts
+also cannot parse IANA zone names; to apply one, set `layoutTZ` to `"false"` and pass it as
+`fromTZ` (or map abbreviations in the schema, see
+[this Canada Post sample](../extensions/omniv21/samples/edi/1_canadapost_edi_214.schema.json)).
+`fromTZ` is only used when `layoutTZ` is `"false"`; `toTZ` decides the output timezone. Both take
+IANA names such as `America/Los_Angeles`. If `toTZ` is empty, the timezone from input parsing
+remains intact.
 
 If you're not sure, please check
 [this sample](../extensions/omniv21/samples/xml/1_datetime_parse_and_format.schema.json) to find out
@@ -127,7 +131,8 @@ If IDR node `event_datetime` value is `"12/31/2020T12:34:56Z"`, then the result 
 will be parsed in as is (since it has `Z` suffix, so it is time-zoned, plus `fromTZ` is `""`).
 Then the function converts the input datetime to epoch seconds.
 
-Param `unit` has two valid values: `"SECOND"` or `"MILLISECOND"`.
+Param `unit` has two valid values: `"SECOND"` or `"MILLISECOND"`. Parsing and `fromTZ` follow the
+same rules as [`dateTimeToRFC3339`](#datetimetorfc3339).
 
 ---
 
@@ -151,7 +156,10 @@ in RFC3339 format.
 ```
 This `custom_func` params and behavior is very similar to
 [`dateTimeLayoutToRFC3339`](#datetimelayouttorfc3339) except that it doesn't need a `layout` and it
-instead tries to parse the input datetime string intelligently.
+instead tries to parse the input datetime string intelligently. Portable TZ suffixes on the input
+are `Z`, numeric offsets, and a `-` plus an IANA name such as `America/New_York`. Do not rely on
+zone abbreviations such as `PST` or `CST`: they are machine dependent. `fromTZ` and `toTZ` take
+IANA names such as `America/Los_Angeles`.
 
 If you're not sure, please check
 [this sample](../extensions/omniv21/samples/xml/1_datetime_parse_and_format.schema.json) to find out
@@ -184,8 +192,8 @@ to RFC3339 string.
 Param `unit` has two valid values: `"SECOND"` or `"MILLISECOND"`.
 
 There is an optional param at the end, `tz`: if not specified, the output will be in UTC (`Z`)
-time zone; if specified, it must be of a standard IANA time zone string, such as
-`"America/Los_Angeles"`.
+time zone; if specified, pass an IANA zone name, such as `"America/Los_Angeles"`. Numeric offsets
+such as `"-07:00"` are not accepted.
 
 ---
 
