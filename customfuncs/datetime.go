@@ -21,12 +21,13 @@ const (
 // is tz in it or not.
 //
 // If layout is specified, then parseDateTime will parse datetime string using the supplied layout
-// (time.Parse); otherwise, it will default to times.SmartParse.
+// with time.Parse; otherwise, it will default to times.SmartParse.
 //
 // On the SmartParse path, if datetime string contains tz info in it (such as 'Z', or '-America/New_York'
-// etc., or '-0700', etc.) then fromTZ is IGNORED. On the layout path, tz presence is taken solely from
-// layoutHasTZ (the caller's layoutTZ flag), not by inspecting the parsed value. Otherwise, the datetime
-// string will be parsed in with its face value y/m/d/h/m/s and bonded with the fromTZ, if fromTZ isn't "".
+// etc., or '-0700', etc.) then fromTZ is IGNORED. On the time.Parse path, tz presence is taken solely
+// from layoutHasTZ, not by inspecting the parsed value. If no tz info is present (SmartParse found
+// none, or layoutHasTZ is false on the time.Parse path), the datetime string is taken with its face
+// value y/m/d/h/m/s and bonded with the fromTZ, if fromTZ isn't "".
 //
 // Once datetime is parsed (and fromTZ bonded if needed), then it will be converted into toTZ, if toTZ isn't
 // "".
@@ -76,13 +77,12 @@ func rfc3339(t time.Time, hasTZ bool) string {
 }
 
 // DateTimeToRFC3339 parses a 'datetime' string intelligently, normalizes and returns it in RFC3339 format.
-// Parsing uses times.SmartParse: portable TZ suffixes are 'Z', numeric offsets, and a '-' plus a zone name
-// from SmartParse's timezone list (IANA names such as 'America/New_York', plus some legacy names such as
-// 'EST' and 'MST'). Abbreviations such as 'PST' or 'CST' are not accepted as datetime suffixes.
+// Portable TZ suffixes on 'datetime' are 'Z', numeric offsets, and a '-' plus an IANA name such as
+// 'America/New_York'. Zone abbreviations such as 'PST' or 'CST' are not portable.
 // 'fromTZ' is only used if 'datetime' doesn't contain TZ info; if not specified, the parser will keep the
-// original TZ (or lack of it) of 'datetime'. 'fromTZ' and 'toTZ' are loaded with time.LoadLocation; use
-// IANA names such as 'America/Los_Angeles'. Abbreviations such as 'PST' or 'CST' typically fail.
-// 'toTZ' decides what TZ the output RFC3339 date time will be in.
+// original TZ (or lack of it) of 'datetime'. Use IANA names such as 'America/Los_Angeles' for 'fromTZ'
+// and 'toTZ'. Abbreviations such as 'PST' or 'CST' are not IANA zone names and typically fail, because
+// they are highly machine dependent. 'toTZ' decides what TZ the output RFC3339 date time will be in.
 func DateTimeToRFC3339(_ *transformctx.Ctx, datetime, fromTZ, toTZ string) (string, error) {
 	if datetime == "" {
 		return "", nil
@@ -95,19 +95,18 @@ func DateTimeToRFC3339(_ *transformctx.Ctx, datetime, fromTZ, toTZ string) (stri
 }
 
 // DateTimeLayoutToRFC3339 parses a 'datetime' string according a given 'layout' and normalizes and returns it
-// in RFC3339 format. 'layout' is passed to Go's time.Parse. Portable timezone tokens in 'layout' are numeric
-// offsets (such as -0700, -07:00, or -07) and Z. Zone abbreviations such as PST or CST (layout token MST) are
-// not reliably supported: time.Parse resolves an abbreviation only when the host local zone's zoneinfo defines
-// that name; otherwise it silently records the abbreviation with offset 0 and returns no error. IANA names
-// such as America/Los_Angeles are not timezone tokens in a Go layout; they match as literal text and do not
-// set the parsed zone. 'layoutTZ' specifies whether the 'layout' contains timezone info; note 'layoutTZ' is a
-// string with two possible values "true" or "false". When 'layoutTZ' is "true", 'fromTZ' is ignored and cannot
-// correct a mis-parsed abbreviation. Prefer a layout with a numeric offset; or parse with layoutTZ "false" and
-// supply the real IANA zone via 'fromTZ'; or map the abbreviation to an IANA zone or offset in the schema
-// (see extensions/omniv21/samples/edi/1_canadapost_edi_214.schema.json, which maps codes such as PST to
-// Etc/GMT+8). 'fromTZ' is only used if 'layoutTZ' is "false"; if not specified, the parser will keep the
-// original TZ (or lack of it) of the parsed value. 'fromTZ' and 'toTZ' are loaded with time.LoadLocation; use
-// IANA names such as America/Los_Angeles. 'toTZ' decides what TZ the output RFC3339 date time will be in.
+// in RFC3339 format. 'layout' uses Go's time.Parse syntax. For a portable timezone in 'layout', use a numeric
+// offset (such as -0700, -07:00, or -07) or Z. Do not put a zone abbreviation such as PST or CST in 'layout':
+// those names are not portable and may be parsed as offset 0 with no error. Go layouts cannot parse IANA
+// zone names (such as America/Los_Angeles) from the datetime string. To apply an IANA zone, set 'layoutTZ'
+// to "false" and pass the zone as 'fromTZ'. 'layoutTZ' specifies whether the 'layout' contains timezone
+// info; note 'layoutTZ' is a string with two possible values "true" or "false". When 'layoutTZ' is "true",
+// 'fromTZ' is ignored. Prefer a layout with a numeric offset; or parse with layoutTZ "false" and supply
+// the IANA zone via 'fromTZ'; or map abbreviations to an IANA zone in the schema
+// (see extensions/omniv21/samples/edi/1_canadapost_edi_214.schema.json). 'fromTZ' is only used if
+// 'layoutTZ' is "false". Use IANA names such as America/Los_Angeles for 'fromTZ' and 'toTZ'.
+// Abbreviations such as PST or CST are not IANA zone names and typically fail, because they are highly
+// machine dependent. 'toTZ' decides what TZ the output RFC3339 date time will be in.
 func DateTimeLayoutToRFC3339(_ *transformctx.Ctx, datetime, layout, layoutTZ, fromTZ, toTZ string) (string, error) {
 	layoutTZFlag := false
 	if layout != "" && layoutTZ != "" {
@@ -155,8 +154,8 @@ func DateTimeToEpoch(_ *transformctx.Ctx, datetime, fromTZ, unit string) (string
 }
 
 // EpochToDateTimeRFC3339 translates the 'epoch' timestamp under the given 'unit' into an RFC3339 formatted
-// datetime string in the given timezone 'tz', if specified. 'tz' is loaded with time.LoadLocation; use an
-// IANA name such as 'America/Los_Angeles'. If 'tz' is omitted, the output is in UTC.
+// datetime string in the given timezone 'tz', if specified. Use an IANA name such as 'America/Los_Angeles'
+// for 'tz'. If 'tz' is omitted, the output is in UTC.
 func EpochToDateTimeRFC3339(_ *transformctx.Ctx, epoch, unit string, tz ...string) (string, error) {
 	if epoch == "" {
 		return "", nil

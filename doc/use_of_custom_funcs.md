@@ -69,9 +69,10 @@ and `'boolean'`. Not specifying `type` tells omniparser to keep whatever type of
     ```
     This transform, in English, concatenates child nodes to produce a full event datetime string and then
     use `dateTimeToRFC3339` to normalize the datetime string into RFC3339 standard format.
-    `event_timezone` is passed as `fromTZ` and must be a loadable zone name. The sample input uses
-    `EST`, which works because `EST` is a legacy zoneinfo name (fixed UTC-5). `PST` and `CST`
-    typically fail; map such codes to IANA names, as in the
+    `event_timezone` is passed as `fromTZ` and should be an IANA name such as `America/New_York`.
+    Abbreviations such as `PST` or `CST` are not IANA zone names and typically fail, because they are
+    highly machine dependent;
+    map such codes to IANA names, as in the
     [Canada Post EDI sample](../extensions/omniv21/samples/edi/1_canadapost_edi_214.schema.json).
 
     There is no limit on how deep `custom_func` chaining can be.

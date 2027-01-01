@@ -509,7 +509,8 @@ string is in. Since the datetime strings in the guide sample CSV already contain
 the desired output time zone. If, say, we want to standardize all the `date` fields in the output to
 be in time zone of `America/Los_Angeles`, we can specify it in the third argument, and the
 `custom_func` will perform the correct time zone shifts for us. Input and output time zones should be
-IANA names such as `America/Los_Angeles`. Abbreviations such as `PST` or `CST` typically fail.
+IANA names such as `America/Los_Angeles`. Abbreviations such as `PST` or `CST` are not IANA zone names
+and typically fail, because they are highly machine dependent.
 
 ### Fix `FINAL_OUTPUT.high_temperature_fahrenheit`
 
