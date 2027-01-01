@@ -193,8 +193,6 @@ Param `unit` has two valid values: `"SECOND"` or `"MILLISECOND"`.
 
 There is an optional param at the end, `tz`: if not specified, the output will be in UTC (`Z`)
 time zone; if specified, pass an IANA zone name, such as `"America/Los_Angeles"`.
-Abbreviations such as `"PST"` or `"CST"` are not IANA zone names and typically fail, because they
-are highly machine dependent.
 
 ---
 
