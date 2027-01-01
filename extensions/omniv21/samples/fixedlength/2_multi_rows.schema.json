@@ -69,7 +69,7 @@
                         { "xpath": "event_time" }
                     ]
                 }},
-                { "xpath": "event_timezone", "_comment": "input timezone" },
+                { "xpath": "event_timezone", "_comment": "input timezone; sample value EST is a legacy zoneinfo name (fixed UTC-5). PST/CST typically fail as fromTZ; map abbreviations to IANA names" },
                 { "const": "", "_comment": "output timezone" }
             ]
         }}

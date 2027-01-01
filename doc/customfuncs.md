@@ -94,10 +94,22 @@ of time, so the eventual output is `"2020-12-30T15:34:56-08:00"`.
 
 Param `layoutTZ` should be a boolean string value `"true"` or `"false"`, depending on if the
 provided `layout` param contains TZ info (such as `Z` suffix, or tz offset like `-08:00`) in it or
-not. If `layout` has TZ info, then `fromTZ` param will be ignored; if `layout` and input don't have
-TZ info, and `fromTZ` is specified, then the datetime string will be parsed in as if it's in the
-`fromTZ` timezone. If `toTZ` is empty, then whatever the tz from the input parsing will remain intact;
+not. If `layoutTZ` is `"true"`, then `fromTZ` param will be ignored; if `layoutTZ` is `"false"` and
+`fromTZ` is specified, then the datetime string will be parsed in as if it's in the `fromTZ`
+timezone. If `toTZ` is empty, then whatever the tz from the input parsing will remain intact;
 or the parsed input datetime will be converted into the `toTZ`.
+
+`layout` is a Go `time.Parse` layout. Portable TZ tokens are numeric offsets (such as `-0700`,
+`-07:00`, or `-07`) and `Z`. Zone abbreviations such as `PST` or `CST` (layout token `MST`) are not
+reliably supported: `time.Parse` resolves an abbreviation only when the host machine's local zone
+defines that name; otherwise it silently records the abbreviation with offset 0 and returns no
+error. IANA names such as `America/Los_Angeles` are not timezone tokens in a Go layout. When
+`layoutTZ` is `"true"`, `fromTZ` cannot correct a mis-parsed abbreviation. Prefer a layout with a
+numeric offset; or parse with `layoutTZ` `"false"` and supply the real IANA zone via `fromTZ`; or
+map the abbreviation to an IANA zone or offset in the schema. See
+[this Canada Post sample](../extensions/omniv21/samples/edi/1_canadapost_edi_214.schema.json), which
+maps codes such as `PST` to `Etc/GMT+8`. `fromTZ` and `toTZ` should be IANA names such as
+`America/Los_Angeles`.
 
 If you're not sure, please check
 [this sample](../extensions/omniv21/samples/xml/1_datetime_parse_and_format.schema.json) to find out
@@ -127,7 +139,8 @@ If IDR node `event_datetime` value is `"12/31/2020T12:34:56Z"`, then the result 
 will be parsed in as is (since it has `Z` suffix, so it is time-zoned, plus `fromTZ` is `""`).
 Then the function converts the input datetime to epoch seconds.
 
-Param `unit` has two valid values: `"SECOND"` or `"MILLISECOND"`.
+Param `unit` has two valid values: `"SECOND"` or `"MILLISECOND"`. Parsing and `fromTZ` follow the
+same rules as [`dateTimeToRFC3339`](#datetimetorfc3339).
 
 ---
 
@@ -151,7 +164,10 @@ in RFC3339 format.
 ```
 This `custom_func` params and behavior is very similar to
 [`dateTimeLayoutToRFC3339`](#datetimelayouttorfc3339) except that it doesn't need a `layout` and it
-instead tries to parse the input datetime string intelligently.
+instead tries to parse the input datetime string intelligently. Portable TZ suffixes on the input
+are `Z`, numeric offsets, and a `-` plus a zone name such as `America/New_York`. Abbreviations such
+as `PST` or `CST` are not accepted as datetime suffixes. `fromTZ` and `toTZ` should be IANA names
+such as `America/Los_Angeles`; abbreviations such as `PST` or `CST` typically fail.
 
 If you're not sure, please check
 [this sample](../extensions/omniv21/samples/xml/1_datetime_parse_and_format.schema.json) to find out
@@ -185,7 +201,7 @@ Param `unit` has two valid values: `"SECOND"` or `"MILLISECOND"`.
 
 There is an optional param at the end, `tz`: if not specified, the output will be in UTC (`Z`)
 time zone; if specified, it must be of a standard IANA time zone string, such as
-`"America/Los_Angeles"`.
+`"America/Los_Angeles"`. Abbreviations such as `"PST"` or `"CST"` typically fail.
 
 ---
 
