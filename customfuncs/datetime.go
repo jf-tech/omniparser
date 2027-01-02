@@ -20,12 +20,14 @@ const (
 // parseDateTime parse in an input datetime string and returns a time.Time and a flag indicate there
 // is tz in it or not.
 //
-// If layout is specified, then parseDateTime will parse datetime string using the supplied layout;
-// otherwise, it will default to times.SmartParse.
+// If layout is specified, then parseDateTime will parse datetime string using the supplied layout
+// with time.Parse; otherwise, it will default to times.SmartParse.
 //
-// If datetime string contains tz info in it (such as 'Z', or '-America/New_York' etc., or '-0700', etc.)
-// then fromTZ is IGNORED. Otherwise, the datetime string will be parsed in with its face value y/m/d/h/m/s
-// and bonded with the fromTZ, if fromTZ isn't "".
+// On the SmartParse path, if datetime string contains tz info in it (such as 'Z', or '-America/New_York'
+// etc., or '-0700', etc.) then fromTZ is IGNORED. On the time.Parse path, tz presence is taken solely
+// from layoutHasTZ, not by inspecting the parsed value. If no tz info is present (SmartParse found
+// none, or layoutHasTZ is false on the time.Parse path), the datetime string is taken with its face
+// value y/m/d/h/m/s and bonded with the fromTZ, if fromTZ isn't "".
 //
 // Once datetime is parsed (and fromTZ bonded if needed), then it will be converted into toTZ, if toTZ isn't
 // "".
@@ -75,8 +77,11 @@ func rfc3339(t time.Time, hasTZ bool) string {
 }
 
 // DateTimeToRFC3339 parses a 'datetime' string intelligently, normalizes and returns it in RFC3339 format.
+// Portable TZ suffixes on 'datetime' are 'Z', numeric offsets, and a '-' plus an IANA name such as
+// 'America/New_York'. Do not rely on zone abbreviations such as 'PST' or 'CST': they are machine dependent.
 // 'fromTZ' is only used if 'datetime' doesn't contain TZ info; if not specified, the parser will keep the
-// original TZ (or lack of it) of 'datetime'. 'toTZ' decides what TZ the output RFC3339 date time will be in.
+// original TZ (or lack of it) of 'datetime'. 'fromTZ' and 'toTZ' take IANA names such as
+// 'America/Los_Angeles'. 'toTZ' decides what TZ the output RFC3339 date time will be in.
 func DateTimeToRFC3339(_ *transformctx.Ctx, datetime, fromTZ, toTZ string) (string, error) {
 	if datetime == "" {
 		return "", nil
@@ -88,12 +93,14 @@ func DateTimeToRFC3339(_ *transformctx.Ctx, datetime, fromTZ, toTZ string) (stri
 	return rfc3339(t, hasTZ), nil
 }
 
-// DateTimeLayoutToRFC3339 parses a 'datetime' string according a given 'layout' and normalizes and returns it
-// in RFC3339 format. 'layoutTZ' specifies whether the 'layout' contains timezone info (such as tz offset, tz
-// short names lik 'PST', or standard IANA tz long name, such as 'America/Los_Angeles'); note 'layoutTZ' is a
-// string with two possible values "true" or "false". 'fromTZ' is only used if 'datetime'/'layout' don't contain
-// TZ info; if not specified, the parser will keep the original TZ (or lack of it) of 'datetime'. 'toTZ' decides
-// what TZ the output RFC3339 date time will be in.
+// DateTimeLayoutToRFC3339 parses a 'datetime' string according to a Go time.Parse 'layout' and returns it in
+// RFC3339 format. 'layoutTZ' ("true" or "false") tells whether 'layout' contains timezone info.
+// For a portable timezone in 'layout', use a numeric offset (such as -0700, -07:00, or -07) or Z. Do not rely
+// on zone abbreviations such as PST or CST in 'datetime': they are machine dependent and may silently parse as
+// offset 0. Go layouts also cannot parse IANA zone names; to apply one, set 'layoutTZ' to "false" and pass it
+// as 'fromTZ' (or map abbreviations in the schema, see extensions/omniv21/samples/edi/1_canadapost_edi_214.schema.json).
+// 'fromTZ' is only used when 'layoutTZ' is "false"; 'toTZ' decides the output timezone. Both take IANA names
+// such as America/Los_Angeles.
 func DateTimeLayoutToRFC3339(_ *transformctx.Ctx, datetime, layout, layoutTZ, fromTZ, toTZ string) (string, error) {
 	layoutTZFlag := false
 	if layout != "" && layoutTZ != "" {
@@ -118,10 +125,10 @@ const (
 	epochUnitSeconds      = "SECOND"
 )
 
-// DateTimeToEpoch parses a 'datetime' string intelligently, and returns its epoch number. 'fromTZ'
-// is only used if 'datetime' doesn't contain TZ info; if not specified, the parser will keep the
-// original TZ (or lack of it) of 'datetime'. 'unit' determines the time unit resolution of the
-// output epoch number.
+// DateTimeToEpoch parses a 'datetime' string intelligently, and returns its epoch number. Parsing and
+// 'fromTZ' follow the same rules as DateTimeToRFC3339. 'fromTZ' is only used if 'datetime' doesn't
+// contain TZ info; if not specified, the parser will keep the original TZ (or lack of it) of
+// 'datetime'. 'unit' determines the time unit resolution of the output epoch number.
 func DateTimeToEpoch(_ *transformctx.Ctx, datetime, fromTZ, unit string) (string, error) {
 	if datetime == "" {
 		return "", nil
@@ -141,7 +148,8 @@ func DateTimeToEpoch(_ *transformctx.Ctx, datetime, fromTZ, unit string) (string
 }
 
 // EpochToDateTimeRFC3339 translates the 'epoch' timestamp under the given 'unit' into an RFC3339 formatted
-// datetime string in the given timezone 'tz', if specified.
+// datetime string in the given timezone 'tz', if specified. Use an IANA name such as 'America/Los_Angeles'
+// for 'tz'. Numeric offsets such as '-07:00' are not accepted. If 'tz' is omitted, the output is in UTC.
 func EpochToDateTimeRFC3339(_ *transformctx.Ctx, epoch, unit string, tz ...string) (string, error) {
 	if epoch == "" {
 		return "", nil

@@ -1,0 +1,50 @@
+[
+	{
+		"RawRecord": "{\"DATE_TIME\":\"Nov 6, 2016 1:30:00 AM PDT\",\"MARKETPLACE\":\"amazon.com\",\"ORDER_ID\":\"111-0000001-0000001\",\"QUANTITY\":\"1\",\"SETTLEMENT_ID\":\"5550001111\",\"SKU\":\"MUG-BLUE\",\"TOTAL\":\"12.49\",\"TYPE\":\"Order\"}",
+		"RawRecordHash": "fbec3ae9-6455-3856-ac08-f0310f53e719",
+		"TransformedRecord": {
+			"order_id": "111-0000001-0000001",
+			"posted_at": "2016-11-06T08:30:00Z",
+			"quantity": 1,
+			"sku": "MUG-BLUE",
+			"total": 12.49,
+			"type": "Order"
+		}
+	},
+	{
+		"RawRecord": "{\"DATE_TIME\":\"Nov 6, 2016 1:30:00 AM PST\",\"MARKETPLACE\":\"amazon.com\",\"ORDER_ID\":\"111-0000002-0000002\",\"QUANTITY\":\"2\",\"SETTLEMENT_ID\":\"5550001111\",\"SKU\":\"MUG-RED\",\"TOTAL\":\"24.98\",\"TYPE\":\"Order\"}",
+		"RawRecordHash": "f412f608-4e59-3af2-ac93-d427be4680b3",
+		"TransformedRecord": {
+			"order_id": "111-0000002-0000002",
+			"posted_at": "2016-11-06T09:30:00Z",
+			"quantity": 2,
+			"sku": "MUG-RED",
+			"total": 24.98,
+			"type": "Order"
+		}
+	},
+	{
+		"RawRecord": "{\"DATE_TIME\":\"Jan 1, 2017 7:06:46 PM PST\",\"MARKETPLACE\":\"amazon.com\",\"ORDER_ID\":\"111-0000001-0000001\",\"QUANTITY\":\"1\",\"SETTLEMENT_ID\":\"5550002222\",\"SKU\":\"MUG-BLUE\",\"TOTAL\":\"-12.49\",\"TYPE\":\"Refund\"}",
+		"RawRecordHash": "717481a1-9724-39f6-ba52-a4034910ee63",
+		"TransformedRecord": {
+			"order_id": "111-0000001-0000001",
+			"posted_at": "2017-01-02T03:06:46Z",
+			"quantity": 1,
+			"sku": "MUG-BLUE",
+			"total": -12.49,
+			"type": "Refund"
+		}
+	},
+	{
+		"RawRecord": "{\"DATE_TIME\":\"Jul 4, 2017 9:00:00 AM PDT\",\"MARKETPLACE\":\"amazon.com\",\"ORDER_ID\":\"111-0000003-0000003\",\"QUANTITY\":\"1\",\"SETTLEMENT_ID\":\"5550003333\",\"SKU\":\"MUG-GREEN\",\"TOTAL\":\"11.99\",\"TYPE\":\"Order\"}",
+		"RawRecordHash": "8878719b-ad7d-3ac4-886c-4fb455cf7e1f",
+		"TransformedRecord": {
+			"order_id": "111-0000003-0000003",
+			"posted_at": "2017-07-04T16:00:00Z",
+			"quantity": 1,
+			"sku": "MUG-GREEN",
+			"total": 11.99,
+			"type": "Order"
+		}
+	}
+]

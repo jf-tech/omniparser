@@ -176,7 +176,8 @@ these components:
 
     Parsing and formatting date/time stamps isn't trivial at all, especially when time zones are
     involved. These functions can be used independent of omniparser and are very useful when your
-    Golang code deals with date/time a lot.
+    Golang code deals with date/time a lot. Pass IANA zone names such as `America/Los_Angeles`.
+    Zone abbreviations such as `PST` are not portable.
 
 - [`JavaScript()`](../extensions/omniv21/customfuncs/javascript.go):
 

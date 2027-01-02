@@ -26,6 +26,7 @@ const (
 	test2_Fixed_Multi_Row
 	test3_Multi_Row_HeaderFooter
 	test4_Nested
+	test5_Timezone_Abbreviation
 )
 
 var tests = []testCase{
@@ -48,6 +49,11 @@ var tests = []testCase{
 		// test4_Nested
 		schemaFile: "./4_nested.schema.json",
 		inputFile:  "./4_nested.input.csv",
+	},
+	{
+		// test5_Timezone_Abbreviation
+		schemaFile: "./5_timezone_abbreviation.schema.json",
+		inputFile:  "./5_timezone_abbreviation.input.csv",
 	},
 }
 
@@ -105,6 +111,10 @@ func Test3_Multi_Row_HeaderFooter(t *testing.T) {
 
 func Test4_Nested(t *testing.T) {
 	tests[test4_Nested].doTest(t)
+}
+
+func Test5_Timezone_Abbreviation(t *testing.T) {
+	tests[test5_Timezone_Abbreviation].doTest(t)
 }
 
 // Benchmark1_Single_Row-8   	       11401	    105326 ns/op	   80756 B/op	    1424 allocs/op
