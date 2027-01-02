@@ -1,0 +1,5 @@
+date/time,settlement id,type,order id,sku,quantity,marketplace,total
+"Nov 6, 2016 1:30:00 AM PDT",5550001111,Order,111-0000001-0000001,MUG-BLUE,1,amazon.com,12.49
+"Nov 6, 2016 1:30:00 AM PST",5550001111,Order,111-0000002-0000002,MUG-RED,2,amazon.com,24.98
+"Jan 1, 2017 7:06:46 PM PST",5550002222,Refund,111-0000001-0000001,MUG-BLUE,1,amazon.com,-12.49
+"Jul 4, 2017 9:00:00 AM PDT",5550003333,Order,111-0000003-0000003,MUG-GREEN,1,amazon.com,11.99

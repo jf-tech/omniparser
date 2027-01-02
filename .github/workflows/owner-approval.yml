@@ -1,0 +1,56 @@
+# Manual owner-approval gate for pull requests targeting master.
+#
+# GitHub does not allow a pull request author to approve their own PR. When the
+# only active maintainer is also the PR author, required reviews cannot be
+# satisfied. This workflow is a substitute: the job references the GitHub
+# Environment "merge-approval", which should list the repository owner as a
+# required reviewer with "Prevent self-review" left unchecked. The job stays in
+# "Waiting" until that reviewer clicks "Review deployments" -> "Approve and
+# deploy". After approval, the job echoes the PR number and head SHA and the
+# check succeeds. Add the status check named "owner-approval" to master's
+# required checks so a PR cannot merge until this job has been approved.
+#
+# This workflow uses no secrets. pull_request runs from forks still honor
+# environment protection rules. First-time fork contributors may also need the
+# separate "Approve workflows to run" step before any Actions jobs start.
+#
+# Draft PRs are skipped: they cannot be merged, and skipping avoids a pending
+# approval request until the PR is marked ready for review.
+#
+# To remove this gate:
+#   1. Remove the required status check "owner-approval" from master protection.
+#   2. Delete this file (or revert the commit that added it).
+#   3. Optionally delete the "merge-approval" environment in repository settings.
+
+name: owner-approval
+
+on:
+  pull_request:
+    branches: [master]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+# Cancel a still-waiting approval when a newer push lands on the same PR, so
+# only the latest head SHA can be approved.
+concurrency:
+  group: owner-approval-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  owner-approval:
+    name: owner-approval
+    # Skip drafts; ready_for_review retriggers this workflow.
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    environment: merge-approval
+    steps:
+      - name: Record approved pull request
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          echo "Owner approved merge of PR #${PR_NUMBER}"
+          echo "Head SHA: ${HEAD_SHA}"
+          echo "Triggered by: ${ACTOR}"
