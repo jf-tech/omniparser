@@ -68,6 +68,10 @@ func (ctx *ctx) isChildArray(n *Node) bool {
 	if ctx.useJSONType && IsJSONArr(n) {
 		return true
 	}
+	if ctx.useJSONType && IsJSONObj(n) {
+		// A single property named "" would otherwise look like an anonymous array element.
+		return false
+	}
 	// CSV or fixed-length formats won't produce array.
 	//
 	// JSONStreamReader, when encountered actual array in JSON input, produces
