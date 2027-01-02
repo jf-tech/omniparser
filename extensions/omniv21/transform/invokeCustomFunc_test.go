@@ -98,6 +98,55 @@ func TestInvokeCustomFunc(t *testing.T) {
 			err:      ``,
 			expected: "a//b",
 		},
+		{
+			name: "no value for an arg before the variadic arg",
+			n:    testNode(),
+			decl: &CustomFuncDecl{
+				Name: "epochToDateTimeRFC3339",
+				Args: []*Decl{
+					{
+						XPath: strs.StrPtr("non-existing"),
+						kind:  kindField,
+						fqdn:  "test-arg1-fqdn",
+					},
+					{
+						Const: strs.StrPtr("SECOND"),
+						kind:  kindConst,
+						fqdn:  "test-arg2-fqdn",
+					},
+				},
+				fqdn: "test-fqdn",
+			},
+			err:      ``,
+			expected: "",
+		},
+		{
+			name: "no value for the variadic arg",
+			n:    testNode(),
+			decl: &CustomFuncDecl{
+				Name: "concat",
+				Args: []*Decl{
+					{
+						XPath: strs.StrPtr("non-existing"),
+						kind:  kindField,
+						fqdn:  "test-arg1-fqdn",
+					},
+					{
+						XPath: strs.StrPtr("B"),
+						kind:  kindField,
+						fqdn:  "test-arg2-fqdn",
+					},
+					{
+						XPath: strs.StrPtr("non-existing"),
+						kind:  kindField,
+						fqdn:  "test-arg3-fqdn",
+					},
+				},
+				fqdn: "test-fqdn",
+			},
+			err:      ``,
+			expected: "b",
+		},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			r, err := testParseCtx().invokeCustomFunc(test.n, test.decl)
