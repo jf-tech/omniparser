@@ -137,8 +137,9 @@ in the `custom_func` transform to force a type conversion.
 If there is any exception thrown in the script, `javascript` transform will fail with an error. If the
 result from the script is `NaN`, `null`, `Infinity` or `Undefined`, the transform will fail with an error.
 
-Declare the variables of a script with `let` or `const`. A variable declared with `var`, or not declared at
-all, can keep its value from the previous record, because the javascript engine is reused.
+Declare the variables of a script with `let` or `const`. Do not declare a variable with `var` (such as
+`var n = 5`) or without declaration at all (such as `n = 5`), as such variables would become global and may
+leak into the subsequent executions of the script for later records.
 
 Another example (adapted from [here](../extensions/omniv21/samples/csv2/1_single_row.schema.json)):
 ```

@@ -50,6 +50,10 @@ func init() {
 // compile puts the script into a block, so 'let', 'const' and 'class' at its top level are gone after each
 // run. Otherwise the next run fails with "already been declared", because *goja.Runtime is reused. The
 // result stays the same: a block also evaluates to its last statement.
+//
+// The block doesn't help with a variable declared with 'var' (such as 'var n = 5') or without declaration at
+// all (such as 'n = 5'). Both become global variables of the reused *goja.Runtime, so their values can leak
+// into later executions. That's why the doc asks for 'let' or 'const'.
 func compile(js string) (*goja.Program, error) {
 	return goja.Compile("", "{"+js+"\n}", false)
 }

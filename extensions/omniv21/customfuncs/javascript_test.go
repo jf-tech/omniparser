@@ -170,15 +170,23 @@ func TestJavaScriptClearVarsAfterRunProgram(t *testing.T) {
 	assert.Equal(t, int64(30), r)
 }
 
-func TestJavaScriptTopLevelDeclarations(t *testing.T) {
+func TestJavaScriptNoTopLevelDeclarationLeakage(t *testing.T) {
+	// Top level declared variables generally stay alive inside the javascript (goja) engine. This may lead to
+	// a runtime redeclaration error in a subsequent execution, because the variable already exists. This test
+	// suite is to ensure that top level declarations such as `let`, `const` and `class` won't leak beyond their
+	// own execution.
+	//
+	// For each test case, we execute its javascript multiple times and verify each execution result against
+	// the expected value. The input value of `x` for each iteration is the iteration index `i` plus 1.
 	for _, test := range []struct {
 		name     string
 		js       string
 		expected []interface{} // the results for x = 1 and then x = 2.
 	}{
 		{
-			name:     "let",
-			js:       "let s = x * 2; s + 1",
+			name: "let",
+			js:   "let s = x * 2; s + 1",
+			// when x = 1, the result should be 1 * 2 + 1 = 3; when x = 2, the result should be 5.
 			expected: []interface{}{int64(3), int64(5)},
 		},
 		{
@@ -197,7 +205,9 @@ func TestJavaScriptTopLevelDeclarations(t *testing.T) {
 			expected: []interface{}{int64(3), int64(5)},
 		},
 		{
-			// Not so nice, but documented: 'var' keeps its value from the previous run.
+			// The doc says `var` shouldn't be used. This test case shows what would happen if it is: the first
+			// iteration declares the variable `s` and assigns `one` to it. Since `s` leaks to the second
+			// execution, the result of the second run is still `one` instead of `other`.
 			name:     "var",
 			js:       "var s; if (x == 1) { s = 'one' } s || 'other'",
 			expected: []interface{}{"one", "one"},
