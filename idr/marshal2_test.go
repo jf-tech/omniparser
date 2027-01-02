@@ -63,3 +63,21 @@ func TestJSONify2JSON(t *testing.T) {
 	assert.Equal(t, io.EOF, err)
 	assert.Nil(t, n)
 }
+
+func TestJSONify2EmptyPropertyName(t *testing.T) {
+	input := `{"labels":{"":"Other"},"items":[{"":"Other"}]}`
+	sp, err := NewJSONStreamReader(strings.NewReader(input), "/")
+	assert.NoError(t, err)
+	n, err := sp.Read()
+	assert.NoError(t, err)
+	assert.JSONEq(t, input, JSONify2(n))
+}
+
+func TestJSONify2DuplicatePropertyNames(t *testing.T) {
+	sp, err := NewJSONStreamReader(strings.NewReader(`{"a":{"x":1,"x":2}}`), "/")
+	assert.NoError(t, err)
+	n, err := sp.Read()
+	assert.NoError(t, err)
+	// Same-named properties are merged into an array under their name, without dropping the name.
+	assert.JSONEq(t, `{"a":{"x":[1,2]}}`, JSONify2(n))
+}
