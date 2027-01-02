@@ -79,14 +79,21 @@ func TestJavaScript(t *testing.T) {
 			name:     "invalid javascript",
 			js:       "var;",
 			args:     nil,
-			err:      "invalid javascript: SyntaxError: (anonymous): Line 1:4 Unexpected token ; (and 1 more errors)",
+			err:      "invalid javascript: SyntaxError: (anonymous): Line 1:5 Unexpected token ; (and 1 more errors)",
+			expected: nil,
+		},
+		{
+			name:     "variable declared twice",
+			js:       "let a = 1; let a = 2; a",
+			args:     nil,
+			err:      "invalid javascript: SyntaxError: Identifier 'a' has already been declared at 1:17",
 			expected: nil,
 		},
 		{
 			name:     "javascript throws",
 			js:       "throw 'failure';",
 			args:     nil,
-			err:      "failure at <eval>:1:1(1)",
+			err:      "failure at <eval>:1:2(1)",
 			expected: nil,
 		},
 		{
@@ -155,12 +162,66 @@ func TestJavaScriptClearVarsAfterRunProgram(t *testing.T) {
 	// Note v1 should be cleared before second run.
 	r, err = JavaScript(nil, `v3 + v4 + v1`, "v3", 10, "v4", 20)
 	assert.Error(t, err)
-	assert.Equal(t, `ReferenceError: v1 is not defined at <eval>:1:11(3)`, err.Error())
+	assert.Equal(t, `ReferenceError: v1 is not defined at <eval>:1:12(3)`, err.Error())
 	assert.Nil(t, r)
 	// Run again without using v1.
 	r, err = JavaScript(nil, `v3 + v4`, "v3", 10, "v4", 20)
 	assert.NoError(t, err)
 	assert.Equal(t, int64(30), r)
+}
+
+func TestJavaScriptNoTopLevelDeclarationLeakage(t *testing.T) {
+	// Top level declared variables generally stay alive inside the javascript (goja) engine. This may lead to
+	// a runtime redeclaration error in a subsequent execution, because the variable already exists. This test
+	// suite is to ensure that top level declarations such as `let`, `const` and `class` won't leak beyond their
+	// own execution.
+	//
+	// For each test case, we execute its javascript multiple times and verify each execution result against
+	// the expected value. The input value of `x` for each iteration is the iteration index `i` plus 1.
+	for _, test := range []struct {
+		name     string
+		js       string
+		expected []interface{} // the results for x = 1 and then x = 2.
+	}{
+		{
+			name: "let",
+			js:   "let s = x * 2; s + 1",
+			// when x = 1, the result should be 1 * 2 + 1 = 3; when x = 2, the result should be 5.
+			expected: []interface{}{int64(3), int64(5)},
+		},
+		{
+			name:     "const and class",
+			js:       "const s = x * 2; class A { get() { return s } } new A().get() + 1",
+			expected: []interface{}{int64(3), int64(5)},
+		},
+		{
+			name:     "function",
+			js:       "function s() { return x * 2 } s() + 1",
+			expected: []interface{}{int64(3), int64(5)},
+		},
+		{
+			name:     "comment at the end",
+			js:       "let s = x * 2; s + 1 // one more",
+			expected: []interface{}{int64(3), int64(5)},
+		},
+		{
+			// The doc says `var` shouldn't be used. This test case shows what would happen if it is: the first
+			// iteration declares the variable `s` and assigns `one` to it. Since `s` leaks to the second
+			// execution, the result of the second run is still `one` instead of `other`.
+			name:     "var",
+			js:       "var s; if (x == 1) { s = 'one' } s || 'other'",
+			expected: []interface{}{"one", "one"},
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			prepCachesForTest(withCache)
+			for i, expected := range test.expected {
+				ret, err := JavaScript(nil, test.js, "x", i+1)
+				assert.NoError(t, err)
+				assert.Equal(t, expected, ret)
+			}
+		})
+	}
 }
 
 // go test -bench=. -benchmem -benchtime=30s
