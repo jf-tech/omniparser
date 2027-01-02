@@ -56,12 +56,13 @@ func (p *parseCtx) prepArgValues(
 }
 
 func getFuncArgType(fnType reflect.Type, argIndex int) reflect.Type {
-	isVariadic := fnType.IsVariadic()
-	if argIndex >= fnType.NumIn() {
-		argIndex = fnType.NumIn() - 1
+	lastArgIndex := fnType.NumIn() - 1
+	if argIndex < lastArgIndex {
+		return fnType.In(argIndex)
 	}
-	typ := fnType.In(argIndex)
-	if isVariadic {
+	typ := fnType.In(lastArgIndex)
+	if fnType.IsVariadic() {
+		// Only the last arg can be variadic, in which case its type is a slice.
 		typ = typ.Elem()
 	}
 	return typ
