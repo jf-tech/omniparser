@@ -97,8 +97,8 @@ provided `layout` param contains TZ info. For a portable timezone in `layout`, u
 (such as `-0700`, `-07:00`, or `-07`) or `Z`. Do not rely on zone abbreviations such as `PST` or
 `CST` in the datetime: they are machine dependent and may silently parse as offset 0. Go layouts
 also cannot parse IANA zone names; to apply one, set `layoutTZ` to `"false"` and pass it as
-`fromTZ` (or map abbreviations in the schema, see
-[this Canada Post sample](../extensions/omniv21/samples/edi/1_canadapost_edi_214.schema.json)).
+`fromTZ`. If the datetime contains an abbreviation, remove it and map it to `fromTZ` in the schema,
+see [this sample](../extensions/omniv21/samples/csv2/5_timezone_abbreviation.schema.json).
 `fromTZ` is only used when `layoutTZ` is `"false"`; `toTZ` decides the output timezone. Both take
 IANA names such as `America/Los_Angeles`. If `toTZ` is empty, the timezone from input parsing
 remains intact.
