@@ -50,7 +50,7 @@
             "custom_func": {
                 "name": "javascript",
                 "args": [
-                    { "const": "var abbr = dt.substring(dt.lastIndexOf(' ') + 1); if (abbr == 'PST') { 'Etc/GMT+8' } else if (abbr == 'PDT') { 'Etc/GMT+7' } else { throw new Error('unknown time zone abbreviation: ' + abbr) }", "_comment": "'Etc/GMT+8' is UTC-8" },
+                    { "const": "let abbr = dt.substring(dt.lastIndexOf(' ') + 1); if (abbr == 'PST') { 'Etc/GMT+8' } else if (abbr == 'PDT') { 'Etc/GMT+7' } else { throw new Error('unknown time zone abbreviation: ' + abbr) }", "_comment": "'Etc/GMT+8' is UTC-8" },
                     { "const": "dt" }, { "xpath": "." }
                 ]
             }

@@ -137,6 +137,9 @@ in the `custom_func` transform to force a type conversion.
 If there is any exception thrown in the script, `javascript` transform will fail with an error. If the
 result from the script is `NaN`, `null`, `Infinity` or `Undefined`, the transform will fail with an error.
 
+Declare the variables of a script with `let` or `const`. A variable declared with `var`, or not declared at
+all, can keep its value from the previous record, because the javascript engine is reused.
+
 Another example (adapted from [here](../extensions/omniv21/samples/csv2/1_single_row.schema.json)):
 ```
 "uv_index": { "custom_func": {
@@ -190,7 +193,7 @@ Consider the following example:
 "full_name": { "xpath": "./personal_info", "custom_func": {
     "name": "javascript_with_context",
     "args": [
-        { "const": "var n = JSON.parse(_node); n.['Last Name'] + ', ' + n.['First Name']" }
+        { "const": "let n = JSON.parse(_node); n['Last Name'] + ', ' + n['First Name']" }
     ]
 }}
 ```

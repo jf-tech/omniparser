@@ -48,7 +48,7 @@ func TestInvokeCustomFunc(t *testing.T) {
 				},
 				fqdn: "test-fqdn",
 			},
-			err:      `'test-fqdn' failed: invalid javascript: SyntaxError: (anonymous): Line 1:4 Unexpected token ; (and 1 more errors)`,
+			err:      `'test-fqdn' failed: invalid javascript: SyntaxError: (anonymous): Line 1:5 Unexpected token ; (and 1 more errors)`,
 			expected: nil,
 		},
 		{

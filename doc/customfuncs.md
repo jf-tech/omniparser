@@ -320,7 +320,7 @@ For more information about `javascript`, check this
 "full_name": { "xpath": "./personal_info", "custom_func" {
     "name": "javascript_with_context",
     "args": [
-        { "const": "var n = JSON.parse(_node); n.['Last Name'] + ', ' + n.['First Name']" }
+        { "const": "let n = JSON.parse(_node); n['Last Name'] + ', ' + n['First Name']" }
     ]
 }}
 ```

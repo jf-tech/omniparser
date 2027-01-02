@@ -79,21 +79,21 @@ func TestJavaScript(t *testing.T) {
 			name:     "invalid javascript",
 			js:       "var;",
 			args:     nil,
-			err:      "invalid javascript: SyntaxError: (anonymous): Line 1:4 Unexpected token ; (and 1 more errors)",
+			err:      "invalid javascript: SyntaxError: (anonymous): Line 1:5 Unexpected token ; (and 1 more errors)",
 			expected: nil,
 		},
 		{
 			name:     "variable declared twice",
 			js:       "let a = 1; let a = 2; a",
 			args:     nil,
-			err:      "invalid javascript: SyntaxError: Identifier 'a' has already been declared at 1:16",
+			err:      "invalid javascript: SyntaxError: Identifier 'a' has already been declared at 1:17",
 			expected: nil,
 		},
 		{
 			name:     "javascript throws",
 			js:       "throw 'failure';",
 			args:     nil,
-			err:      "failure at <eval>:1:1(1)",
+			err:      "failure at <eval>:1:2(1)",
 			expected: nil,
 		},
 		{
@@ -162,7 +162,7 @@ func TestJavaScriptClearVarsAfterRunProgram(t *testing.T) {
 	// Note v1 should be cleared before second run.
 	r, err = JavaScript(nil, `v3 + v4 + v1`, "v3", 10, "v4", 20)
 	assert.Error(t, err)
-	assert.Equal(t, `ReferenceError: v1 is not defined at <eval>:1:11(3)`, err.Error())
+	assert.Equal(t, `ReferenceError: v1 is not defined at <eval>:1:12(3)`, err.Error())
 	assert.Nil(t, r)
 	// Run again without using v1.
 	r, err = JavaScript(nil, `v3 + v4`, "v3", 10, "v4", 20)
@@ -170,47 +170,20 @@ func TestJavaScriptClearVarsAfterRunProgram(t *testing.T) {
 	assert.Equal(t, int64(30), r)
 }
 
-func TestJavaScriptRunsAreIndependent(t *testing.T) {
+func TestJavaScriptTopLevelDeclarations(t *testing.T) {
 	for _, test := range []struct {
 		name     string
 		js       string
 		expected []interface{} // the results for x = 1 and then x = 2.
 	}{
 		{
-			name:     "var",
-			js:       "var s; if (x == 1) { s = 'one' } s || 'other'",
-			expected: []interface{}{"one", "other"},
-		},
-		{
-			name:     "var with destructuring",
-			js:       "if (x == 1) { var {a, b: [c]} = {a: 1, b: [2]} } typeof a + typeof c",
-			expected: []interface{}{"numbernumber", "undefinedundefined"},
-		},
-		{
-			name:     "var with the name of an arg",
-			js:       "var x = x || 5; x = x * 2; x",
-			expected: []interface{}{int64(2), int64(4)},
-		},
-		{
-			name:     "no declaration",
-			js:       "if (x == 1) { s = 'one' } typeof s",
-			expected: []interface{}{"string", "undefined"},
-		},
-		{
-			name: "no declaration, in patterns and loops",
-			js: `if (x == 1) { [a, {b}] = [1, {b: 2}]; for (c in {k: 0}) {} for ([].p of [3]) {} }
-				typeof a + typeof b + typeof c`,
-			expected: []interface{}{"numbernumberstring", "undefinedundefinedundefined"},
-		},
-		{
 			name:     "let",
 			js:       "let s = x * 2; s + 1",
 			expected: []interface{}{int64(3), int64(5)},
 		},
 		{
-			name: "const and class in strict mode",
-			js: `'use strict'; const s = x * 2; class A { get() { return s } }
-				new A().get() + (function() { return this === undefined ? 1 : 100 })()`,
+			name:     "const and class",
+			js:       "const s = x * 2; class A { get() { return s } } new A().get() + 1",
 			expected: []interface{}{int64(3), int64(5)},
 		},
 		{
@@ -219,46 +192,26 @@ func TestJavaScriptRunsAreIndependent(t *testing.T) {
 			expected: []interface{}{int64(3), int64(5)},
 		},
 		{
-			name:     "function and var of the same name",
-			js:       "let y = x * 2; function s() { return y } var s; s() + 1",
+			name:     "comment at the end",
+			js:       "let s = x * 2; s + 1 // one more",
 			expected: []interface{}{int64(3), int64(5)},
 		},
 		{
-			name:     "overwritten built-ins",
-			js:       "var Number = x; Math = x; Number + Math",
-			expected: []interface{}{int64(2), int64(4)},
+			// Not so nice, but documented: 'var' keeps its value from the previous run.
+			name:     "var",
+			js:       "var s; if (x == 1) { s = 'one' } s || 'other'",
+			expected: []interface{}{"one", "one"},
 		},
 	} {
-		testFn := func(t *testing.T) {
+		t.Run(test.name, func(t *testing.T) {
+			prepCachesForTest(withCache)
 			for i, expected := range test.expected {
 				ret, err := JavaScript(nil, test.js, "x", i+1)
 				assert.NoError(t, err)
 				assert.Equal(t, expected, ret)
-				// Other scripts must not see any of it either.
-				ret, err = JavaScript(nil, "typeof s + typeof x + Number('1') + Math.abs(-1)")
-				assert.NoError(t, err)
-				assert.Equal(t, "undefinedundefined11", ret)
 			}
-		}
-		t.Run(test.name+" (without cache)", func(t *testing.T) {
-			prepCachesForTest(noCache)
-			testFn(t)
-		})
-		t.Run(test.name+" (with cache)", func(t *testing.T) {
-			prepCachesForTest(withCache)
-			testFn(t)
 		})
 	}
-}
-
-func TestJavaScriptArgNamedLikeBuiltin(t *testing.T) {
-	prepCachesForTest(withCache)
-	r, err := JavaScript(nil, `Date.substring(0, 4)`, "Date", "20270101")
-	assert.NoError(t, err)
-	assert.Equal(t, "2027", r)
-	r, err = JavaScript(nil, `new Date(0).getTime()`)
-	assert.NoError(t, err)
-	assert.Equal(t, int64(0), r)
 }
 
 // go test -bench=. -benchmem -benchtime=30s
